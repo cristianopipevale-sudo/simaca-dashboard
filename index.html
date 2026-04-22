@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>SIMACA Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+
+<style>
+body{
+margin:0;
+font-family:Segoe UI;
+background:#0b1220;
+color:white;
+display:flex;
+}
+
+/* SIDEBAR */
+.sidebar{
+width:240px;
+background:#020617;
+padding:20px;
+}
+
+.sidebar h2{
+color:#38bdf8;
+}
+
+.menu div{
+margin:15px 0;
+cursor:pointer;
+opacity:0.8;
+}
+
+.menu div:hover{
+opacity:1;
+}
+
+/* MAIN */
+.main{
+flex:1;
+padding:20px;
+}
+
+.top{
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.status{
+background:#022c22;
+padding:10px;
+border-radius:10px;
+}
+
+/* CARDS */
+.grid{
+display:grid;
+grid-template-columns: repeat(5,1fr);
+gap:15px;
+margin-top:20px;
+}
+
+.card{
+background:#111827;
+padding:15px;
+border-radius:15px;
+}
+
+.value{
+font-size:28px;
+font-weight:bold;
+}
+
+.bad{color:#ef4444;}
+.regular{color:#facc15;}
+.good{color:#22c55e;}
+
+.big{
+grid-column:span 3;
+}
+
+.mapCard{
+grid-column:span 2;
+}
+
+/* MAP */
+#map{
+height:350px;
+border-radius:10px;
+}
+
+/* ALERTS */
+.alerts{
+margin-top:15px;
+}
+
+.alert{
+padding:10px;
+border-bottom:1px solid #1f2937;
+}
+
+.red{color:#ef4444;}
+.yellow{color:#facc15;}
+.green{color:#22c55e;}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="sidebar">
+<h2>🌿 SIMACA</h2>
+
+<div class="menu">
+<div>📊 Dashboard</div>
+<div>🗺️ Mapa de Calor</div>
+<div>📡 Sensores</div>
+<div>⚠ Alertas</div>
+<div>📁 Reportes</div>
+</div>
+
+<br><br>
+
+<div>
+<h3>Índice AQI</h3>
+<h1 class="regular" id="aqi">64</h1>
+<p>Regular</p>
+</div>
+
+<!-- 🚨 ALERTAS AQUÍ -->
+<div class="alerts" style="margin-top:15px;">
+  <h4>Alertas</h4>
+
+  <div class="alert red">🔴 Contaminación Alta en Zona Sur</div>
+  <div class="alert yellow">🟡 Nivel Moderado en Centro</div>
+  <div class="alert green">🟢 Aire limpio en Zona Norte</div>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="main">
+
+<div class="top">
+<h1>Dashboard en Tiempo Real</h1>
+<div class="status">🟢 Sistema en línea</div>
+</div>
+
+<div class="grid">
+
+<div class="card">
+<h3>PM2.5</h3>
+<div class="value bad" id="pm25">58</div>
+</div>
+
+<div class="card">
+<h3>Temperatura</h3>
+<div class="value" id="temp">24°C</div>
+</div>
+
+<div class="card">
+<h3>Humedad</h3>
+<div class="value" id="hum">62%</div>
+</div>
+
+<div class="card">
+<h3>CO</h3>
+<div class="value">1.2 ppm</div>
+</div>
+
+<div class="card">
+<h3>Índice AQI</h3>
+<div class="value regular" id="aqi2">64</div>
+</div>
+
+<div class="card big">
+<h3>Gráfica PM2.5</h3>
+<canvas id="grafica"></canvas>
+</div>
+
+<div class="card mapCard">
+<h3>Mapa de Calor - Pitalito</h3>
+<div id="map"></div>
+</div>
+
+</div>
+
+<div class="card mapCard" style="display:flex; gap:15px;">
+<div class="card mapCard">
+
+  <div class="map-alert-container">
+
+<script>
+
+// MAPA
+var map = L.map('map').setView([1.8537,-76.0507],13);
+
+L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',{
+ attribution:'© OpenStreetMap'
+}).addTo(map);
+
+// ZONAS CON ALERTAS
+let zonas = [];
+
+// Generar muchas zonas en Pitalito
+for(let i=0; i<25; i++){
+
+  let lat = 1.84 + Math.random()*0.03;   // rango Pitalito
+  let lng = -76.07 + Math.random()*0.04;
+
+  zonas.push({
+    nombre: "Zona " + (i+1),
+    lat: lat,
+    lng: lng,
+    pm: Math.floor(Math.random()*80)
+  });
+
+}
+let circulos = [];
+
+// Crear círculos
+zonas.forEach(z => {
+let color = "green";
+
+if(z.pm > 50) color = "red";
+else if(z.pm > 25) color = "orange";
+
+let c = L.circle([z.lat, z.lng], {
+radius:300,
+color:color,
+fillColor:color,
+fillOpacity:0.4
+}).addTo(map);
+
+c.bindPopup(
+"<b>"+z.nombre+"</b><br>PM2.5: "+z.pm
+);
+
+circulos.push(c);
+});
+
+// ACTUALIZAR ALERTAS
+function actualizarZonas(){
+
+zonas.forEach((z,i)=>{
+
+```
+let cambio = Math.floor(Math.random()*10 - 5);
+z.pm = Math.max(0, z.pm + cambio);
+
+let color="green";
+let estado="Buena";
+
+if(z.pm > 50){
+  color="red";
+  estado="Mala";
+} else if(z.pm > 25){
+  color="orange";
+  estado="Regular";
+}
+
+circulos[i].setStyle({
+  color:color,
+  fillColor:color
+});
+
+circulos[i].bindPopup(
+  "<b>"+z.nombre+"</b><br>PM2.5: "+z.pm+"<br>"+estado
+);
+```
+
+});
+
+}
+
+// ACTUALIZAR CADA 4 SEGUNDOS
+setInterval(actualizarZonas,4000);
+
+
+// HEATMAP
+let heat = L.heatLayer([
+[1.8537,-76.0507,0.6],
+[1.8450,-76.0600,1.0],
+[1.8600,-76.0450,0.3],
+[1.8500,-76.0400,0.5]
+],{
+radius:30,
+blur:20
+}).addTo(map);
+
+// GRAFICA
+let datos=[40,50,45,60,55,65];
+
+let grafica = new Chart(document.getElementById("grafica"),{
+type:"line",
+data:{
+labels:["","","","","",""],
+datasets:[{
+data:datos,
+borderColor:"#ef4444",
+backgroundColor:"rgba(239,68,68,0.2)",
+tension:0.4
+}]
+}
+});
+
+// ACTUALIZACIÓN
+setInterval(()=>{
+let pm = Math.floor(Math.random()*100);
+
+document.getElementById("pm25").innerText=pm;
+document.getElementById("temp").innerText=(20+Math.random()*5).toFixed(1)+"°C";
+document.getElementById("hum").innerText=(50+Math.random()*20).toFixed(1)+"%";
+
+datos.push(pm);
+if(datos.length>10) datos.shift();
+
+grafica.update();
+
+grafica.data.labels.push('');
+if(grafica.data.labels.length>10) grafica.data.labels.shift();
+
+},4000);
+
+</script>
+
+</body>
+</html>
